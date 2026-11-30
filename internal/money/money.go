@@ -5,6 +5,7 @@ package money
 import (
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -79,6 +80,11 @@ func Parse(s, currency string, fractionDigits int) (Amount, error) {
 		return Amount{}, ErrInvalidAmount
 	}
 	scale := pow10(fractionDigits)
+	// wv*scale would silently wrap for a huge whole part and yield a small
+	// positive amount, so reject anything that does not fit in int64.
+	if wv > (math.MaxInt64-fv)/scale {
+		return Amount{}, fmt.Errorf("%w: amount out of range", ErrInvalidAmount)
+	}
 	minor := wv*scale + fv
 	if neg {
 		minor = -minor
